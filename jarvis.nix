@@ -98,6 +98,12 @@ in
         secret_key = "change-me-to-any-random-text";
       };
       search.formats = [ "html" "json" ];
+      use_default_settings = true;
+      # extra engines, for when the usual ones block us
+      engines = [
+        { name = "bing"; disabled = false; }
+        { name = "wikipedia"; disabled = false; }
+      ];
     };
   };
 
