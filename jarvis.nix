@@ -125,6 +125,8 @@ in
     environment = {
       LVA_COMPOSE_VERSION = "2";
       CLIENT_NAME = "Jarvis";
+      HOST = "127.0.0.1";      # Home Assistant connects locally
+      ENABLE_ZEROCONF = "0";
       WAKE_MODEL = "hey_jarvis";
       XDG_RUNTIME_DIR = "/run/user/1500";
       PULSE_SERVER = "/run/user/1500/pulse/native";
