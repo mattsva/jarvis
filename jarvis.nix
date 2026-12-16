@@ -7,15 +7,27 @@ let
   # SSH, audio, Home Assistant, Music Assistant
   vpnPorts = [ 22 4713 8123 8095 ];
 
-  # web search tool for the LLM, pinned to one commit
+  # web search tool for the LLM. Newer versions need a newer Home Assistant,
+  # so pick the one that matches yours.
+  newHA = lib.versionAtLeast pkgs.home-assistant.version "2026.10";
+  pin = if newHA then {
+    version = "1.14.0";
+    rev = "89a23b3219638678c042d355996861a099088879";
+    sha256 = "sha256-S+oXuETamcljl/MlA+JpLVqRED16tucFKln47UT4yXo=";
+  } else {
+    version = "1.8.3";
+    rev = "1e4d323c4489141d689998df9693440580632b65";
+    sha256 = "sha256-WqPemaBKTiOiO3nT0PDQqhRMjvLAA3WNOGM1stbapBE=";
+  };
   toolsForAssist = pkgs.buildHomeAssistantComponent {
     owner = "skye-harris";
     domain = "llm_intents";
-    version = "1.14.0";
+    inherit (pin) version;
     src = builtins.fetchTarball {
-      url = "https://github.com/skye-harris/llm_intents/archive/89a23b3219638678c042d355996861a099088879.tar.gz";
-      sha256 = "sha256-S+oXuETamcljl/MlA+JpLVqRED16tucFKln47UT4yXo=";
+      url = "https://github.com/skye-harris/llm_intents/archive/${pin.rev}.tar.gz";
+      inherit (pin) sha256;
     };
+    dependencies = lib.optional (!newHA) pkgs.home-assistant.python3Packages.sympy;
   };
 in
 {
