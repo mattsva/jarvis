@@ -99,9 +99,12 @@ in
       };
       search.formats = [ "html" "json" ];
       use_default_settings = true;
-      # extra engines, for when the usual ones block us
+      # extra engines, for when the usual ones block us (no Bing)
       engines = [
-        { name = "bing"; disabled = false; }
+        { name = "bing"; disabled = true; }
+        { name = "google"; disabled = false; }
+        { name = "qwant"; disabled = false; }
+        { name = "yahoo"; disabled = false; }
         { name = "wikipedia"; disabled = false; }
       ];
     };
