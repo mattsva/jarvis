@@ -1,6 +1,6 @@
 # Jarvis: network speaker + mic, voice assistant, web search, music.
 # Put next to configuration.nix and add  ./jarvis.nix  to its imports.
-{ config, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
 let
   # reachable ONLY through Tailscale / NetBird:
@@ -19,21 +19,20 @@ let
   };
 in
 {
-  networking.hostName = "jarvis";
-
-  users.users.jarvis = {
+  # own service account: your users and hostname stay untouched
+  users.users.jarvis-service = {
     isNormalUser = true;
-    uid = 1000;
-    extraGroups = [ "wheel" "audio" ];
-    linger = true;
+    uid = 1500;
+    extraGroups = [ "audio" ];
+    linger = true;   # audio starts at boot, no login needed
   };
 
   ##### Audio: speaker + mic over the network #####
-  security.rtkit.enable = true;
+  security.rtkit.enable = lib.mkDefault true;
   services.pipewire = {
-    enable = true;
-    alsa.enable = true;
-    pulse.enable = true;
+    enable = lib.mkDefault true;
+    alsa.enable = lib.mkDefault true;
+    pulse.enable = lib.mkDefault true;
     extraConfig.pipewire-pulse."30-network"."pulse.properties"."server.address" = [
       "unix:native"
       { address = "tcp:4713"; "client.access" = "allowed"; }
@@ -49,15 +48,15 @@ in
   };
   services.netbird.enable = true;
 
-  networking.nftables.enable = true;
+  networking.nftables.enable = lib.mkDefault true;
   networking.firewall = {
-    enable = true;
+    enable = lib.mkDefault true;
     interfaces."tailscale0".allowedTCPPorts = vpnPorts;
     interfaces."wt0".allowedTCPPorts = vpnPorts;
   };
   services.openssh = {
-    enable = true;
-    openFirewall = false;
+    enable = lib.mkDefault true;
+    openFirewall = lib.mkDefault false;
   };
 
   ##### LLM and speech #####
@@ -107,33 +106,34 @@ in
   };
 
   ##### Voice satellite: wake word "Hey Jarvis" #####
-  virtualisation.oci-containers.containers.voice = {
+  virtualisation.oci-containers.containers.jarvis-voice = {
+    serviceName = "jarvis-voice";
     image = "ghcr.io/ohf-voice/linux-voice-assistant:latest";
-    user = "1000:100";
+    user = "1500:100";
     environment = {
       LVA_COMPOSE_VERSION = "2";
       CLIENT_NAME = "Jarvis";
       WAKE_MODEL = "hey_jarvis";
-      XDG_RUNTIME_DIR = "/run/user/1000";
-      PULSE_SERVER = "/run/user/1000/pulse/native";
+      XDG_RUNTIME_DIR = "/run/user/1500";
+      PULSE_SERVER = "/run/user/1500/pulse/native";
       PULSE_COOKIE = "/tmp/pulse-cookie";
     };
     volumes = [
-      "/run/user/1000/pulse:/run/user/1000/pulse"
-      "/var/lib/voice/config:/app/configuration"
-      "/var/lib/voice/wakewords:/app/wakewords/downloaded"
+      "/run/user/1500/pulse:/run/user/1500/pulse"
+      "/var/lib/jarvis-voice/config:/app/configuration"
+      "/var/lib/jarvis-voice/wakewords:/app/wakewords/downloaded"
     ];
     extraOptions = [ "--network=host" "--group-add=audio" "--cap-add=SYS_NICE" ];
   };
-  systemd.services.podman-voice = {
-    after = [ "user@1000.service" ];
-    wants = [ "user@1000.service" ];
+  systemd.services.jarvis-voice = {
+    after = [ "user@1500.service" ];
+    wants = [ "user@1500.service" ];
     serviceConfig.RestartSec = 10;
   };
   systemd.tmpfiles.rules = [
-    "d /var/lib/voice 0755 jarvis users"
-    "d /var/lib/voice/config 0755 jarvis users"
-    "d /var/lib/voice/wakewords 0755 jarvis users"
+    "d /var/lib/jarvis-voice 0755 jarvis-service users"
+    "d /var/lib/jarvis-voice/config 0755 jarvis-service users"
+    "d /var/lib/jarvis-voice/wakewords 0755 jarvis-service users"
   ];
 
   environment.systemPackages = with pkgs; [ alsa-utils pulseaudio ];
